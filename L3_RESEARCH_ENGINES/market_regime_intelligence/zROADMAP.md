@@ -112,7 +112,17 @@ The methodology freeze did not authorize implementation.
 Further implementation requires explicit owner authorization.
 
 - [ ] M2.1 Verify existing D1/D0 through D4 contracts and implementations.
-- [ ] M2.2 Verify existing Gate-2 diagnostics and evidence assembly.
+- [x] M2.2 Verify existing Gate-2 diagnostics and evidence assembly.
+
+  Acceptance evidence: independent audit PASS; formally accepted at
+  `b1e37f6d4bfab3d18b6ccaa05c16b9a288a2fdb2` following source
+  inspection and 91/91 individually passing synthetic tests.
+  Frozen methodology unchanged; tracked worktree clean at verification.
+  Nonblocking qualification: I27 defensive branch is pre-empted by
+  earlier integrity checks on internally consistent inputs.
+  Future M2.3+ obligation: preserve detailed Gate-2 diagnostics through
+  authorized Instrument Path integration.
+  Acceptance does not authorize further implementation or historical research.
 - [ ] M2.3 Implement frozen Instrument Path routing and provenance.
 - [ ] M2.4 Implement final-path observation projection.
 - [ ] M2.5 Verify terminal states and integrity-failure propagation.
