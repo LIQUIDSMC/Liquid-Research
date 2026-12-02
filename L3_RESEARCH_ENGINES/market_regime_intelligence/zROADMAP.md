@@ -71,7 +71,7 @@ validity, profitability, or deployment authorization.
 ## 4. Current planning state
 
 Active roadmap objective: R2 (PLANNED; implementation unauthorized).
-Active major checkpoint: M2.1 (PENDING AUTHORIZATION).
+Active major checkpoint: M2.3 (PREPARATION COMPLETE; IMPLEMENTATION UNAUTHORIZED).
 Next action: await explicit owner authorization before beginning
 Experiment-v2 implementation work. R1 governance acceptance is complete.
 
