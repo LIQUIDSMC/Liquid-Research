@@ -111,7 +111,17 @@ Status: PLANNED; historical implementation evidence exists.
 The methodology freeze did not authorize implementation.
 Further implementation requires explicit owner authorization.
 
-- [ ] M2.1 Verify existing D1/D0 through D4 contracts and implementations.
+- [x] M2.1 Verify existing D1/D0 through D4 contracts and implementations.
+  Acceptance evidence: independent audit VERDICT: PASS at repository
+  revision `324c1e17524f378c1a2130c7a99ff1411c727665`.
+  Existing D1/D0, D2, D3, and D4 implementations and governing
+  methodology/invariants reviewed; 57/57 synthetic tests passed.
+  Frozen methodology unchanged; no implementation changes authorized.
+  Nonblocking future M3/M4 coverage recommendations: additional D2
+  exact-grid extrema, D3 invalid-value/provenance combinations, and
+  D4 single-cell censoring combinations.
+  Acceptance does not authorize M2.3+ implementation, historical
+  outcome inspection, or production transfer.
 - [x] M2.2 Verify existing Gate-2 diagnostics and evidence assembly.
 
   Acceptance evidence: independent audit PASS; formally accepted at
