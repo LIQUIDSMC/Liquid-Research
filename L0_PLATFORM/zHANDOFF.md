@@ -599,12 +599,13 @@ then inspect the user's output before continuing.
 Every executable command block must be followed immediately by a Markdown H1
 heading with bold text and ALL CAPS, in this exact order:
 
-DEVICE · READ-ONLY / WRITE · OWNER · ACTION · EST. RUNTIME · CONCERN AFTER THRESHOLD
+DEVICE · READ-ONLY / WRITE · OWNER · STEP NNN — ACTION · EST. RUNTIME · CONCERN AFTER THRESHOLD
 
 Use these exact device labels:
-- 🖥️🖥️🖥️ MAC
-- 🍓🍓🍓 PI3
-- 🚀🚀🚀 PI5
+- 🍏🍏🍏 MAC16 — New Mac
+- 💻💻💻 MAC7 — Ubuntu worker
+- 🚀🚀🚀 PI5 — Raspberry Pi 5
+- 🍓🍓🍓 PI3 — Raspberry Pi 3
 
 Use the owner label matching the work:
 - 👑 GM — General Manager
@@ -615,15 +616,28 @@ Use the owner label matching the work:
 
 Examples:
 
-`# **🖥️🖥️🖥️ MAC · WRITE · 👑 GM · UPDATE HANDOFF · EST. 1–5 SEC · CONCERN AFTER 10 SEC**`
+`# **🍏🍏🍏 MAC16 · WRITE · 👑 GM · STEP 001 — UPDATE HANDOFF · EST. 1–5 SEC · CONCERN AFTER 10 SEC**`
 
-`# **🍓🍓🍓 PI3 · READ-ONLY · 💧 LRS3 · CHECK COLLECTOR · EST. 1–5 SEC · CONCERN AFTER 15 SEC**`
+`# **💻💻💻 MAC7 · READ-ONLY · 👑 GM · STEP 002 — CHECK WORKER · EST. 1–5 SEC · CONCERN AFTER 15 SEC**`
 
-`# **🚀🚀🚀 PI5 · READ-ONLY · 🔬 LRS2 · CHECK SNAPSHOT · EST. 1–5 SEC · CONCERN AFTER 15 SEC**`
+`# **🍓🍓🍓 PI3 · READ-ONLY · 💧 LRS3 · STEP 001 — CHECK COLLECTOR · EST. 1–5 SEC · CONCERN AFTER 15 SEC**`
 
-Identify the machine where the command is entered. An SSH command entered on
-the Mac gets MAC; subsequent commands entered inside Pi5 get PI5. The owner
-identifies the work's responsibility, not the machine.
+`# **🚀🚀🚀 PI5 · READ-ONLY · 🔬 LRS2 · STEP 001 — CHECK SNAPSHOT · EST. 1–5 SEC · CONCERN AFTER 15 SEC**`
+
+Identify the machine executing the command, not the physical machine
+from which the operator is typing or controlling the session.
+
+Commands executed in a remote SSH shell use the remote machine's label.
+A command whose workload executes remotely through SSH uses the target
+execution machine's label, even when submitted from MAC16 or another node.
+A local command that only establishes an SSH connection uses the local
+machine's label.
+
+Do not combine independent workloads for multiple execution machines in
+one command block. Verify the execution context when it is uncertain.
+The owner identifies the work's responsibility, not the machine.
+Registration of a machine identity does not establish workload placement,
+source-editing authority, deployment authority, or live-writer authority.
 
 Estimated runtime and concern-after threshold are mandatory, even for commands
 expected to complete immediately. Account for interactive password/input waits
@@ -979,9 +993,20 @@ Use this title structure:
 
 Device identities:
 
-- `🍓` Pi3
-- `🚀` Pi5
-- `🖥️` Mac
+- `🍏` MAC16 — New Mac
+- `💻` MAC7 — Ubuntu worker
+- `🚀` PI5 — Raspberry Pi 5
+- `🍓` PI3 — Raspberry Pi 3
+
+Notification device identities correspond to the terminal-heading device
+identities, using one emoji rather than three. Identify the affected
+device, regardless of which machine sends the notification.
+
+These identities define the target notification convention. Existing
+notification implementations may retain legacy device keys until separately
+reconciled and verified. The shared notification controller currently retains
+the legacy `mac` key; MAC16 and MAC7 compatibility remains pending.
+This documentation change does not authorize runtime modification or deployment.
 
 Engine and shared-owner identities:
 
