@@ -34,9 +34,9 @@ not be interpreted as the first operation ever performed in LRS.
 
 ## Current Sequence
 
-**Last issued:** STEP 033
-**Last verified:** STEP 032
-**Next available:** STEP 034
+**Last issued:** STEP 041
+**Last verified:** STEP 040
+**Next available:** STEP 042
 
 ## Execution Records
 
@@ -81,17 +81,25 @@ not be interpreted as the first operation ever performed in LRS.
 | 031 | Consolidate governance verification | Verified | User-provided MAC16 verification output confirmed governance reconciliation; subsequently audited and pushed as commit f69aa07 |
 
 | 032 | Record MAJOR 05 owner acceptance and closure | Verified | MAC16 confirmed owner acceptance records, bounded two-file diff, and successful whitespace validation on 2026-12-06 |
-| 033 | Finalize MAJOR 05 closure candidate | Issued | Final audit and publication evidence pending |
+| 033 | Finalize MAJOR 05 closure candidate | Verified | Audited closure candidate published unchanged at STEP 035 |
+| 034 | Prepare final closure audit packet | Issued — execution unverified | Independent audit PASS received; packet-generation execution not independently confirmed |
+| 035 | Publish final governance closure | Verified | MAC16 confirmed exact audited blobs, commit 7043afd, successful push, and HEAD matching origin/main |
+| 036 | Assess remaining Priority 1 scope | Verified | MAC16 displayed portfolio priorities, architecture headings, clean tracked state, and recent commits |
+| 037 | Identify active research authorities | Verified | MAC16 displayed portfolio ownership, engine control documents, and architecture contracts |
+| 038 | Assess research integrity boundaries | Verified | Engine authority excerpts reviewed; no immediate GM intervention identified |
+| 039 | Assess shared engineering | Verified | Shared infrastructure, safeguards, tests, and documented limitations inventoried |
+| 040 | Assess public technical legibility | Verified | README, engine entry points, 72 tracked Python test files, validation configuration, and ledger inspected |
+| 041 | Consolidate portfolio assessment records | Issued | Documentation verification, independent audit, and publication pending |
 
 ## Governance Modernization
 
 **Roadmap alignment:** Priority 1 — Authority and Repository Coherence
 
-**MAJOR 05:** Implementation verified and owner accepted; final closure effective upon independent audit PASS and verified publication.
+**MAJOR 05:** COMPLETE — owner accepted, independent audit PASS, and publication verified at STEP 035 on 2026-12-06.
 
 **Owner acceptance:** Explicitly received on 2026-12-06.
 
-**Implementation evidence:** Independent audit PASS; reconciliation committed and pushed as `fa2ed67`.
+**Implementation evidence:** Independent audit PASS; reconciliation published as `fa2ed67`; final closure published and verified as `7043afd` at STEP 035.
 
 **Tracking disclosure:** Terminal operations after STEP 031 and before STEP 032 were not assigned identifiers when issued. These remain unreconciled; no retrospective identifiers or operation totals are invented.
 
@@ -101,6 +109,63 @@ not be interpreted as the first operation ever performed in LRS.
 - 05.04 — Progress and completion standards verified at STEPs 011–012
 - 05.05 — Priority 1 roadmap integration verified at STEP 014
 - 05.06 — Structural verification passed at STEPs 015 and 019; independent governance audit PASS reported; implementation pushed as f69aa07
+
+## Portfolio Assessment — 2026-12-06
+
+MAJOR 06–08 are assessment identifiers introduced during the
+December 2026 GM portfolio review. They do not establish new
+research programs or modify canonical engine checkpoints.
+
+- Priority 1: documented governance and navigation work verified;
+  transition to ongoing maintenance recommended at STEP 036.
+  Exhaustive engine implementation alignment was not established.
+
+### MAJOR 06 — Research Integrity Assessment
+
+Status: VERIFIED. Start STEP 037; technical verification STEP 038.
+
+- 06.01 — Research authority discovery: STEP 037.
+- 06.02 — Documented research states and boundaries: STEP 038.
+- 06.03 — Cross-engine dependencies assessed: STEP 038.
+- 06.04 — GM intervention assessment: STEP 038.
+
+No immediate GM intervention identified from the reviewed excerpts.
+Existing specialist ownership and authorization gates remain intact.
+
+### MAJOR 07 — Shared Engineering Assessment
+
+Status: VERIFIED. Start and technical verification STEP 039.
+
+- 07.01 — Shared infrastructure inventory: STEP 039.
+- 07.02 — Monitoring and safeguards inventory: STEP 039.
+- 07.03 — Documented engineering limitations assessed: STEP 039.
+- 07.04 — Platform priority assessment: STEP 039.
+
+No new shared engineering work justified by the inspected evidence.
+Existing research blockers and operational follow-ups remain preserved.
+
+### MAJOR 08 — Public Technical Legibility Assessment
+
+Status: VERIFIED. Start and technical verification STEP 040.
+
+- 08.01 — Public navigation and description: STEP 040.
+- 08.02 — Engine entry-point discovery: STEP 040.
+- 08.03 — Test and validation inventory: STEP 040.
+- 08.04 — Research-status representation: STEP 040.
+
+Inventory identified 72 tracked Python test files. Tests were not
+executed as part of this assessment.
+
+### Assessment Accounting
+
+The portfolio assessment comprised five issued and verified
+read-only operations, STEPs 036–040. No failed operations were
+observed within that interval. Independent precommit audit was
+not applicable to those read-only inspections.
+
+These assessments do not establish runtime health, exhaustive
+implementation conformance, scientific readiness, or profitability.
+Separate formal owner acceptance of MAJOR 06–08 is not recorded.
 
 ## Completion Evidence Rules
 

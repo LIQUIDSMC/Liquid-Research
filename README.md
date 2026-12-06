@@ -38,6 +38,10 @@ Shared market-data infrastructure plus crypto trade-flow research using Coinbase
 
 An independent regime-research engine studying whether pre-defined market states provide useful explanatory or conditioning information. Methodology changes are controlled through explicit freeze and supersession rules before outcome-dependent analysis is authorized.
 
+### Wallet Intelligence — Dormant
+
+Existing read-only wallet research infrastructure is retained. Revival requires explicit research prioritization and promotion.
+
 ## Runtime Infrastructure
 
 Runtime placement is separate from research ownership:
@@ -114,6 +118,7 @@ The repository includes work involving:
 Liquid Research/
 ├── L0_PLATFORM/
 │   ├── zARCHITECTURE.md
+│   ├── zEXECUTION_LEDGER.md
 │   ├── zHANDOFF.md
 │   └── zROADMAP.md
 ├── L1_CORE/
