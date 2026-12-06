@@ -34,9 +34,9 @@ not be interpreted as the first operation ever performed in LRS.
 
 ## Current Sequence
 
-**Last issued:** STEP 031
-**Last verified:** STEP 031
-**Next available:** STEP 032
+**Last issued:** STEP 033
+**Last verified:** STEP 032
+**Next available:** STEP 034
 
 ## Execution Records
 
@@ -80,11 +80,20 @@ not be interpreted as the first operation ever performed in LRS.
 | 030 | Reconcile execution history | Verified | MAC16 confirmed records 001–030 and updated counters |
 | 031 | Consolidate governance verification | Verified | User-provided MAC16 verification output confirmed governance reconciliation; subsequently audited and pushed as commit f69aa07 |
 
+| 032 | Record MAJOR 05 owner acceptance and closure | Verified | MAC16 confirmed owner acceptance records, bounded two-file diff, and successful whitespace validation on 2026-12-06 |
+| 033 | Finalize MAJOR 05 closure candidate | Issued | Final audit and publication evidence pending |
+
 ## Governance Modernization
 
 **Roadmap alignment:** Priority 1 — Authority and Repository Coherence
 
-**MAJOR 05:** Implementation verified; closure pending owner acceptance
+**MAJOR 05:** Implementation verified and owner accepted; final closure effective upon independent audit PASS and verified publication.
+
+**Owner acceptance:** Explicitly received on 2026-12-06.
+
+**Implementation evidence:** Independent audit PASS; reconciliation committed and pushed as `fa2ed67`.
+
+**Tracking disclosure:** Terminal operations after STEP 031 and before STEP 032 were not assigned identifiers when issued. These remain unreconciled; no retrospective identifiers or operation totals are invented.
 
 - 05.01 — Baseline verified at STEP 001
 - 05.02 — Ledger created at STEP 002; STEP 003 defect repaired and verified at STEP 004
