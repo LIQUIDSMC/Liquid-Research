@@ -35,7 +35,7 @@ not be interpreted as the first operation ever performed in LRS.
 ## Current Sequence
 
 **Last issued:** STEP 031
-**Last verified:** STEP 030
+**Last verified:** STEP 031
 **Next available:** STEP 032
 
 ## Execution Records
@@ -78,20 +78,20 @@ not be interpreted as the first operation ever performed in LRS.
 | 028 | Reconcile STEP 024 | Verified | MAC16 confirmed corrected status and counters |
 | 029 | Inspect execution ledger continuity | Verified | MAC16 displayed ledger rules, recent records, and change controls |
 | 030 | Reconcile execution history | Verified | MAC16 confirmed records 001–030 and updated counters |
-| 031 | Consolidate governance verification | Issued — verification pending | Awaiting MAC16 output |
+| 031 | Consolidate governance verification | Verified | User-provided MAC16 verification output confirmed governance reconciliation; subsequently audited and pushed as commit f69aa07 |
 
 ## Governance Modernization
 
 **Roadmap alignment:** Priority 1 — Authority and Repository Coherence
 
-**MAJOR 05:** Implementation in progress
+**MAJOR 05:** Implementation verified; closure pending owner acceptance
 
 - 05.01 — Baseline verified at STEP 001
 - 05.02 — Ledger created at STEP 002; STEP 003 defect repaired and verified at STEP 004
 - 05.03 — Handoff continuity verified at STEP 009
 - 05.04 — Progress and completion standards verified at STEPs 011–012
 - 05.05 — Priority 1 roadmap integration verified at STEP 014
-- 05.06 — Structural verification passed at STEPs 015 and 019; independent audit pending
+- 05.06 — Structural verification passed at STEPs 015 and 019; independent governance audit PASS reported; implementation pushed as f69aa07
 
 ## Completion Evidence Rules
 
