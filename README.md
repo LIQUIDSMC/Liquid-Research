@@ -153,6 +153,7 @@ Those stages are not treated as interchangeable.
   boundaries, and data contracts.
 - [Operating manual](L0_PLATFORM/zHANDOFF.md) — project principles and workflow.
 - [Roadmap](L0_PLATFORM/zROADMAP.md) — portfolio priorities and planned work.
+- [Execution ledger](L0_PLATFORM/zEXECUTION_LEDGER.md) — project-wide STEP continuity and verification evidence.
 
 Engine-specific control documents govern methodology, experiment state,
 readiness, and authorized research access. Infrastructure capability does not
