@@ -532,7 +532,9 @@ For every active research-engine development task, use three levels:
 3. MINOR CHECKLIST — the working task checklist required to finish the
    currently active major checkpoint.
 
-The roadmap is the only required permanent Markdown tracking file.
+The roadmap is the only required permanent Markdown planning file.
+The subordinate platform execution ledger records STEP continuity and
+verification evidence without replacing roadmap or engine authority.
 Major and minor checklists are displayed in development responses and
 derived from the roadmap and verified execution evidence. They do not
 require separate checklist files.
@@ -567,6 +569,43 @@ At a thread handoff, reconstruct the active roadmap objective, major
 checkpoint, minor tasks, blockers, evidence, and next authorized action
 from current repository state. Conversation history alone is not
 authoritative. Preserve stable checkpoint identifiers where possible.
+
+**Checkpoint progress and completion accounting:**
+
+Use stable ROADMAP, MAJOR, and MINOR identifiers derived from current
+repository authority. Display NOT STARTED, ACTIVE, BLOCKED, VERIFIED,
+or COMPLETE based on observed evidence, not anticipated outcomes.
+
+Maintain the detailed STEP and checkpoint completion records in
+`L0_PLATFORM/zEXECUTION_LEDGER.md`. Where applicable, distinguish
+checkpoint start, technical verification, independent audit, owner
+acceptance, and final completion.
+
+For completed checkpoints, report actual issued operations, verified
+operations, failed or aborted attempts, and audit outcomes. Disclose
+unreconciled historical operations instead of inventing totals.
+
+Any percentage must identify its denominator and completion criteria.
+Technical verification, audit PASS, commit, push, or deployment alone
+does not establish scientific readiness or research profitability.
+
+**Lifetime STEP continuity:**
+
+- Maintain one persistent, project-wide STEP sequence for newly issued
+  terminal operations, regardless of machine, owner, thread, or checkpoint.
+- Consult `L0_PLATFORM/zEXECUTION_LEDGER.md` before issuing a new STEP.
+- Assign the next unused identifier and record it as issued.
+- Never reuse identifiers, including failed, abandoned, or retried STEPs.
+- Distinguish issued, executed, verified, failed, and abandoned states.
+- A pasted command does not establish successful execution or verification.
+- Record observed evidence before marking a STEP verified.
+- Preserve last issued, last verified, and next available identifiers.
+- Record actual completion STEP identifiers for MINOR and MAJOR tasks.
+- Do not invent historical counts or silently repair numbering gaps.
+- The documented sequence begins with the December 2026 governance
+  modernization; earlier LRS execution history remains unreconciled.
+- STEP tracking does not grant execution, editing, deployment, or
+  research-methodology authority.
 
 **User-run commands and automatic continuation:**
 

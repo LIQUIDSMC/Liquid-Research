@@ -174,6 +174,39 @@ Current portfolio work includes:
 This is a documentation and repository-coherence priority, not authorization
 to change research methodology.
 
+#### Governance Execution Continuity — Active Checkpoint
+
+**Owner:** General Manager
+**Status:** ACTIVE
+**Scope:** Priority 1 documentation and repository coherence
+
+Establish a persistent project-wide execution record without changing
+engine ownership, frozen methodology, research gates, or manual execution.
+
+Required acceptance evidence:
+
+- Lifetime STEP identifiers remain sequential and are never reused.
+- Issued, executed, verified, failed, and abandoned operations remain
+  distinguishable across threads, machines, and responsible owners.
+- ROADMAP, MAJOR, and MINOR checkpoints use stable identifiers and
+  evidence-based progress states.
+- Completion records distinguish start, technical verification, audit,
+  owner acceptance, and final completion where applicable.
+- Historical operations that cannot be verified remain disclosed as
+  unreconciled rather than assigned invented STEP identifiers.
+- The platform handoff and subordinate execution ledger agree.
+- Independent precommit audit returns a fresh `VERDICT: PASS`.
+- Only reviewed files are staged, committed, and pushed by the user.
+
+**Execution record:** `L0_PLATFORM/zEXECUTION_LEDGER.md`
+
+**Completion condition:** All applicable acceptance evidence is verified,
+the required independent audit passes, and the owner accepts closure.
+
+This checkpoint does not authorize engine-specific work, scientific
+methodology changes, infrastructure deployment, or autonomous execution.
+
+
 ### Priority 2 — Preserve Active Research Integrity
 
 Allow active engines to continue under their existing methodology and evidence
