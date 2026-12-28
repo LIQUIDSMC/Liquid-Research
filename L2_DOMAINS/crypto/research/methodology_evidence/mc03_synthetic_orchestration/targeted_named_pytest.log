@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.1.1, pluggy-1.6.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /tmp/lrs3-mc03-memory-16tt4m
+plugins: typeguard-4.4.2
+collecting ... collected 13 items
+
+test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_live_limit_with_allocation_probe PASSED [  7%]
+test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_live_unsupported_limit_fails_closed SKIPPED [ 15%]
+test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_mismatched_reported_limit_fails_closed PASSED [ 23%]
+test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_setrlimit_failure_fails_closed PASSED [ 30%]
+test_mc03_synthetic_durable_execution.py::test_resource_limit_failure_retains_charge_and_stops PASSED [ 38%]
+test_mc03_synthetic_orchestration_integration.py::test_real_sequential_success PASSED [ 46%]
+test_mc03_synthetic_orchestration_integration.py::test_real_authorization_rejection[unknown-4] PASSED [ 53%]
+test_mc03_synthetic_orchestration_integration.py::test_real_authorization_rejection[a-5] PASSED [ 61%]
+test_mc03_synthetic_orchestration_integration.py::test_real_cumulative_exhaustion PASSED [ 69%]
+test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[fail-worker-failed-7] PASSED [ 76%]
+test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[wait-worker-deadline--15] PASSED [ 84%]
+test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[resist-worker-deadline--9] PASSED [ 92%]
+test_mc03_synthetic_orchestration_integration.py::test_real_durable_before_launch PASSED [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_live_limit_with_allocation_probe
+PASSED test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_mismatched_reported_limit_fails_closed
+PASSED test_mc03_synthetic_resource_limit.py::SyntheticAddressSpaceTests::test_setrlimit_failure_fails_closed
+PASSED test_mc03_synthetic_durable_execution.py::test_resource_limit_failure_retains_charge_and_stops
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_sequential_success
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_authorization_rejection[unknown-4]
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_authorization_rejection[a-5]
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_cumulative_exhaustion
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[fail-worker-failed-7]
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[wait-worker-deadline--15]
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_failure_retains_reservation[resist-worker-deadline--9]
+PASSED test_mc03_synthetic_orchestration_integration.py::test_real_durable_before_launch
+SKIPPED [1] test_mc03_synthetic_resource_limit.py:124: host enforces the synthetic address-space limit
+======================== 12 passed, 1 skipped in 5.55s =========================
