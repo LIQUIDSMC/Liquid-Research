@@ -114,6 +114,10 @@ but do not provide an atomic snapshot or content identity.
 claim of complete counts. Redact unbounded exception strings and do not
 publish a partial result as a manifest. The start record alone is sufficient
 to establish an incomplete attempted operation after a crash.
+The proposed diagnostic extension records an allowlisted reason code, an
+allowlisted receipt date when known, and a bounded OS errno when available.
+It excludes source filenames and raw exception messages. Earlier incomplete
+attempts cannot be retrospectively assigned a specific cause from this change.
 
 ## 5. Gates before any Pi3 execution
 

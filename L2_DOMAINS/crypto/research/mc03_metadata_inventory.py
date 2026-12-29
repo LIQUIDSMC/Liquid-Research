@@ -39,6 +39,12 @@ MAX_PROTOTYPE_SECONDS = 1_800
 class InventoryIncomplete(RuntimeError):
     """No complete inventory result may be used after a failed scan."""
 
+    def __init__(self, message, *, reason="unspecified", partition_date=None, errno=None):
+        super().__init__(message)
+        self.reason = reason
+        self.partition_date = partition_date
+        self.errno = errno
+
 
 @dataclass(frozen=True)
 class InventoryLimits:
@@ -85,13 +91,13 @@ def _signature(info):
 
 def _check_name(name):
     if type(name) is not str or len(name) != 44 or not name.endswith(".parquet"):
-        raise InventoryIncomplete("unexpected partition entry name")
+        raise InventoryIncomplete("unexpected partition entry name", reason="unexpected_name")
     try:
         valid = str(uuid.UUID(name[:-8])) + ".parquet" == name
     except ValueError:
         valid = False
     if not valid:
-        raise InventoryIncomplete("unexpected partition entry name")
+        raise InventoryIncomplete("unexpected partition entry name", reason="unexpected_name")
 
 
 def scan_metadata(root, limits, *, clock=time.monotonic):
@@ -118,12 +124,13 @@ def scan_metadata(root, limits, *, clock=time.monotonic):
     def tick():
         current = clock()
         if not math.isfinite(current) or current >= deadline:
-            raise InventoryIncomplete("inventory deadline exceeded")
+            raise InventoryIncomplete("inventory deadline exceeded", reason="deadline_exceeded", partition_date=partition_date)
         return current
 
     total_paths = total_bytes = linked = 0
     partitions = []
     directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    partition_date = None
 
     try:
         with ExitStack() as root_stack:
@@ -144,13 +151,13 @@ def scan_metadata(root, limits, *, clock=time.monotonic):
                             _check_name(entry.name)
                             info = entry.stat(follow_symlinks=False)
                             if not stat.S_ISREG(info.st_mode) or info.st_nlink < 1:
-                                raise InventoryIncomplete("nonregular source entry")
+                                raise InventoryIncomplete("nonregular source entry", reason="nonregular_entry", partition_date=partition_date)
                             if info.st_size < 0:
-                                raise InventoryIncomplete("invalid source size")
+                                raise InventoryIncomplete("invalid source size", reason="invalid_size", partition_date=partition_date)
                             if total_paths >= limits.max_paths:
-                                raise InventoryIncomplete("inventory path limit exceeded")
+                                raise InventoryIncomplete("inventory path limit exceeded", reason="path_limit", partition_date=partition_date)
                             if info.st_size > limits.max_logical_bytes - total_bytes:
-                                raise InventoryIncomplete("inventory logical-byte limit exceeded")
+                                raise InventoryIncomplete("inventory logical-byte limit exceeded", reason="byte_limit", partition_date=partition_date)
                             count += 1
                             logical += info.st_size
                             total_paths += 1
@@ -158,11 +165,15 @@ def scan_metadata(root, limits, *, clock=time.monotonic):
                             linked += int(info.st_nlink > 1)
                     tick()
                     if _signature(os.fstat(partition_fd)) != before:
-                        raise InventoryIncomplete("partition changed during inventory")
+                        raise InventoryIncomplete("partition changed during inventory", reason="partition_changed", partition_date=partition_date)
                     partitions.append((partition_date, count, logical))
             ended = tick()
+    except InventoryIncomplete as exc:
+        if exc.partition_date is None:
+            exc.partition_date = partition_date
+        raise
     except (OSError, ValueError) as exc:
-        raise InventoryIncomplete("inventory metadata access failed") from exc
+        raise InventoryIncomplete("inventory metadata access failed", reason="metadata_access", partition_date=partition_date, errno=getattr(exc, "errno", None)) from exc
 
     return InventoryObservation(
         partitions=tuple(partitions),

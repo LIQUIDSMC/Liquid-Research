@@ -113,6 +113,23 @@ class InventoryOperationTests(unittest.TestCase):
         self.assertEqual(report["error_class"], "inventory_incomplete")
         self.assertNotIn("unexpected-source-name", json.dumps(report))
 
+    def test_failure_details_are_bounded_and_allowlisted(self):
+        failure = InventoryIncomplete("private filename", reason="metadata_access",
+                                      partition_date=REQUIRED_PARTITIONS[0], errno=2)
+        with self.assertRaises(operation.OperationBlocked):
+            operation.run_from_file(self.auth_path,
+                                    scanner=lambda *_: (_ for _ in ()).throw(failure))
+        report = json.loads((self._attempt() / "001-incomplete.json").read_text())
+        self.assertEqual(report["reason_code"], "metadata_access")
+        self.assertEqual(report["receipt_date"], REQUIRED_PARTITIONS[0])
+        self.assertEqual(report["os_errno"], 2)
+        self.assertNotIn("private filename", json.dumps(report))
+        invalid = operation._failure(InventoryIncomplete(
+            "private", reason="private", partition_date="private", errno=-1))
+        self.assertEqual(invalid["reason_code"], "unspecified")
+        self.assertIsNone(invalid["receipt_date"])
+        self.assertIsNone(invalid["os_errno"])
+
     def test_invalid_observation_fails_closed(self):
         bad = InventoryObservation(self._observation().partitions[:-1], 1, 10, 0.01, 0)
         with self.assertRaises(operation.OperationBlocked):

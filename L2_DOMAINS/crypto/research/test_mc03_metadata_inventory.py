@@ -73,8 +73,11 @@ class MetadataInventoryTests(unittest.TestCase):
 
     def test_missing_partition_and_root_symlink_fail_closed(self):
         (self.root / REQUIRED_PARTITIONS[-1]).rmdir()
-        with self.assertRaisesRegex(InventoryIncomplete, "metadata access"):
+        with self.assertRaisesRegex(InventoryIncomplete, "metadata access") as caught:
             scan_metadata(self.root, self.limits)
+        self.assertEqual(caught.exception.reason, "metadata_access")
+        self.assertEqual(caught.exception.partition_date, REQUIRED_PARTITIONS[-1])
+        self.assertIsNotNone(caught.exception.errno)
         link = self.root.parent / (self.root.name + "-link")
         link.symlink_to(self.root, target_is_directory=True)
         self.addCleanup(link.unlink)

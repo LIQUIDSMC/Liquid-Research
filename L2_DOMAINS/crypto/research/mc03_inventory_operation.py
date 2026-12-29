@@ -384,7 +384,14 @@ def _validated_rows(observation, limits):
 
 def _failure(exc):
     if isinstance(exc, InventoryIncomplete):
-        code = "inventory_incomplete"
+        reasons = {"unexpected_name", "nonregular_entry", "invalid_size", "path_limit",
+                   "byte_limit", "partition_changed", "deadline_exceeded", "metadata_access"}
+        reason = exc.reason if exc.reason in reasons else "unspecified"
+        partition = exc.partition_date if exc.partition_date in REQUIRED_PARTITIONS else None
+        error_number = exc.errno if type(exc.errno) is int and 0 < exc.errno < 4096 else None
+        return {"error_class": "inventory_incomplete", "reason_code": reason,
+                "receipt_date": partition, "os_errno": error_number,
+                "diagnostic": "Inventory did not complete; no counts accepted"}
     elif isinstance(exc, ValueError):
         code = "invalid_input"
     elif isinstance(exc, OSError):
