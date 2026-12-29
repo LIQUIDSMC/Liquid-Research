@@ -77,6 +77,10 @@ the original root. The proposed replacement launcher targets the separate
 empty root `/home/kristo/lrs3-mc03-metadata-inventory-v2/` for one new attempt.
 Creation, exact code review, output preflight, and a new owner decision are
 required before any retry. The previous authorization cannot be reused.
+The v2 attempt also remains INCOMPLETE after an ENOENT at the first date.
+Preserve both roots. The proposed corrected launcher targets the separate
+`/home/kristo/lrs3-mc03-metadata-inventory-v3/` root. Any new attempt requires
+review of the corrected code and a new exact owner decision.
 
 The launcher must validate an immutable authorization record against host,
 source root, all 28 dates, code revision and hash, stop limits, retention root,
