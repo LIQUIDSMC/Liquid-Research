@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -41,6 +42,9 @@ class InventoryOperationTests(unittest.TestCase):
             "receipt_dates": list(REQUIRED_PARTITIONS),
             "retention_root": str(self.retention),
             "limits": {"max_paths": 2, "max_logical_bytes": 20, "max_seconds": 10},
+            "output_limits": {"max_allocated_bytes": operation.MAX_OUTPUT_ALLOCATED_BYTES,
+                              "min_available_bytes": operation.MIN_AVAILABLE_BYTES,
+                              "min_free_inodes": operation.MIN_FREE_INODES},
             **self.identity,
             "not_before_utc": (now - timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
             "not_after_utc": (now + timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
@@ -62,8 +66,9 @@ class InventoryOperationTests(unittest.TestCase):
         self.auth_path.write_text(json.dumps(self.auth))
 
     def _attempt(self):
-        claims = list(self.retention.iterdir())
+        claims = [p for p in self.retention.iterdir() if p.is_dir()]
         self.assertEqual(len(claims), 1)
+        self.assertTrue((self.retention / ".single-attempt-claim").exists())
         attempts = list(claims[0].iterdir())
         self.assertEqual(len(attempts), 1)
         return attempts[0]
@@ -91,7 +96,7 @@ class InventoryOperationTests(unittest.TestCase):
         self.assertEqual(report["total_paths"], 1)
         self.assertEqual(len(report["partitions"]), 28)
         self.assertFalse((path / "001-incomplete.json").exists())
-        with self.assertRaisesRegex(operation.OperationBlocked, "already used"):
+        with self.assertRaisesRegex(operation.OperationBlocked, "not empty"):
             operation.run_from_file(self.auth_path, scanner=scanner)
         self.assertEqual(len(seen), 1)
 
@@ -154,6 +159,12 @@ class InventoryOperationTests(unittest.TestCase):
             {"implementation_commit": "d" * 40},
             {"not_after_utc": "2020-01-01T00:00:00Z"},
             {"limits": {"max_paths": 250001, "max_logical_bytes": 20, "max_seconds": 10}},
+            {"output_limits": {"max_allocated_bytes": 2,
+                               "min_available_bytes": operation.MIN_AVAILABLE_BYTES,
+                               "min_free_inodes": operation.MIN_FREE_INODES}},
+            {"output_limits": {"max_allocated_bytes": float(operation.MAX_OUTPUT_ALLOCATED_BYTES),
+                               "min_available_bytes": operation.MIN_AVAILABLE_BYTES,
+                               "min_free_inodes": operation.MIN_FREE_INODES}},
         ):
             with self.subTest(changed=changed):
                 self.auth.update(changed)
@@ -176,6 +187,9 @@ class InventoryOperationTests(unittest.TestCase):
             "receipt_dates": list(REQUIRED_PARTITIONS),
             "retention_root": str(self.retention),
             "limits": {"max_paths": 2, "max_logical_bytes": 20, "max_seconds": 10},
+            "output_limits": {"max_allocated_bytes": operation.MAX_OUTPUT_ALLOCATED_BYTES,
+                              "min_available_bytes": operation.MIN_AVAILABLE_BYTES,
+                              "min_free_inodes": operation.MIN_FREE_INODES},
             **self.identity,
             "not_before_utc": (now - timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
             "not_after_utc": (now + timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
@@ -227,6 +241,63 @@ class InventoryOperationTests(unittest.TestCase):
                 operation.run_from_file(self.auth_path,
                                         scanner=lambda *_: self.fail("scan"))
         self.assertEqual(list(other.iterdir()), [])
+
+    def test_preclaim_space_and_inode_failures_do_not_scan(self):
+        for free_blocks, free_inodes in ((1, 100), (1_000_000_000, 1)):
+            with self.subTest(free_blocks=free_blocks, free_inodes=free_inodes):
+                snapshot = SimpleNamespace(f_frsize=4096, f_bavail=free_blocks,
+                                           f_favail=free_inodes, f_flag=0)
+                with patch("mc03_inventory_operation.os.fstatvfs", return_value=snapshot):
+                    with self.assertRaisesRegex(operation.OperationBlocked, "floor"):
+                        operation.run_from_file(
+                            self.auth_path, scanner=lambda *_: self.fail("source scanned"))
+                self.assertEqual(list(self.retention.iterdir()), [])
+        with patch("mc03_inventory_operation.os.fstatvfs", side_effect=OSError("unknown")):
+            with self.assertRaises(OSError):
+                operation.run_from_file(
+                    self.auth_path, scanner=lambda *_: self.fail("source scanned"))
+        self.assertEqual(list(self.retention.iterdir()), [])
+
+    def test_retention_root_contention_blocks_before_claim(self):
+        (self.retention / "unrelated").write_text("do not remove")
+        with self.assertRaisesRegex(operation.OperationBlocked, "not empty"):
+            operation.run_from_file(self.auth_path,
+                                    scanner=lambda *_: self.fail("source scanned"))
+        self.assertEqual((self.retention / "unrelated").read_text(), "do not remove")
+
+    def test_terminal_allocation_overage_retains_start(self):
+        original = operation.AttemptPublisher._allocated_bytes
+
+        def overage_at_terminal(publisher):
+            if publisher._terminal:
+                return operation.MAX_OUTPUT_ALLOCATED_BYTES
+            return original(publisher)
+
+        with patch.object(operation.AttemptPublisher, "_allocated_bytes",
+                          overage_at_terminal):
+            with self.assertRaisesRegex(operation.OperationBlocked, "allocation"):
+                operation.run_from_file(self.auth_path,
+                                        scanner=lambda *_: self._observation())
+        path = self._attempt()
+        self.assertTrue((path / "000-start.json").exists())
+        self.assertFalse((path / "001-complete.json").exists())
+
+    def test_terminal_free_space_drop_retains_start(self):
+        original = operation.AttemptPublisher._capacity
+
+        def low_at_terminal(publisher):
+            available, inodes, fragment = original(publisher)
+            if publisher._terminal:
+                return operation.MIN_AVAILABLE_BYTES - 1, inodes, fragment
+            return available, inodes, fragment
+
+        with patch.object(operation.AttemptPublisher, "_capacity", low_at_terminal):
+            with self.assertRaisesRegex(operation.OperationBlocked, "floor"):
+                operation.run_from_file(self.auth_path,
+                                        scanner=lambda *_: self._observation())
+        path = self._attempt()
+        self.assertTrue((path / "000-start.json").exists())
+        self.assertFalse((path / "001-complete.json").exists())
 
 
 if __name__ == "__main__":

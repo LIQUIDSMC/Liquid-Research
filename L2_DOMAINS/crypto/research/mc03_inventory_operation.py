@@ -37,6 +37,11 @@ RETENTION_ROOT = Path("/home/kristo/lrs3-mc03-metadata-inventory-v1")
 HOST = "liquid-pi"
 MAX_AUTH_BYTES = 16_384
 MAX_RECORD_BYTES = 65_536
+# Candidate one-off output safeguards; no historical approval is implied.
+MAX_OUTPUT_ALLOCATED_BYTES = 1_048_576
+MIN_AVAILABLE_BYTES = 1_073_741_824
+MIN_FREE_INODES = 8
+PUBLICATION_MARGIN_BYTES = 65_536
 SOURCE_FILES = (
     "L2_DOMAINS/crypto/research/mc03_metadata_inventory.py",
     "L2_DOMAINS/crypto/research/mc03_inventory_operation.py",
@@ -127,7 +132,7 @@ def _validate_authorization(record, identity):
         "schema", "authorization_id", "owner_decision_reference", "host",
         "executor", "source_root", "receipt_dates", "retention_root",
         "limits", "implementation_commit", "source_sha256",
-        "not_before_utc", "not_after_utc",
+        "not_before_utc", "not_after_utc", "output_limits",
     }
     if set(record) != expected or record["schema"] != AUTH_SCHEMA:
         raise OperationBlocked("authorization schema mismatch")
@@ -161,6 +166,15 @@ def _validate_authorization(record, identity):
         limits.validate()
     except ValueError as exc:
         raise OperationBlocked("invalid stop limits") from exc
+    raw_output = record["output_limits"]
+    if (type(raw_output) is not dict
+            or any(type(value) is not int for value in raw_output.values())
+            or raw_output != {
+        "max_allocated_bytes": MAX_OUTPUT_ALLOCATED_BYTES,
+        "min_available_bytes": MIN_AVAILABLE_BYTES,
+        "min_free_inodes": MIN_FREE_INODES,
+    }):
+        raise OperationBlocked("output limits mismatch")
     window_start = _utc(record["not_before_utc"])
     window_end = _utc(record["not_after_utc"])
     if window_start >= window_end:
@@ -198,10 +212,17 @@ def _write_exclusive(directory_fd, name, payload):
 
 
 class AttemptPublisher:
-    """Append-only attempt evidence; uncertain publication never retries."""
+    """Single-root, append-only evidence; retain until separate owner decision.
+
+    Free-space admission is cooperative. A non-cooperating writer using the
+    same filesystem can consume space after a check; no filesystem quota is
+    claimed. The fixed claim blocks concurrent launchers using this root.
+    """
 
     def __init__(self, root, authorization_id):
         self._fd = None
+        self._root_fd = None
+        self._claim_fd = None
         self._started = False
         self._terminal = False
         self.path = None
@@ -209,40 +230,101 @@ class AttemptPublisher:
         if not root.is_absolute() or root.resolve(strict=True) != root:
             raise OperationBlocked("retention root must be canonical")
         root_fd = os.open(root, _DIR_FLAGS)
+        self._root_fd = root_fd
         try:
             info = os.fstat(root_fd)
             if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
                 raise OperationBlocked("retention root ownership or mode invalid")
-            os.mkdir(authorization_id, 0o700, dir_fd=root_fd)
-            claim_fd = os.open(authorization_id, _DIR_FLAGS, dir_fd=root_fd)
+            with os.scandir(root_fd) as entries:
+                if next(entries, None) is not None:
+                    raise OperationBlocked("one-off retention root is not empty")
+            self._root_baseline_blocks = info.st_blocks
+            self._check_free(MAX_OUTPUT_ALLOCATED_BYTES, 5)
+            claim_fd = os.open(
+                ".single-attempt-claim",
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                0o600,
+                dir_fd=root_fd,
+            )
             try:
-                os.fsync(root_fd)
-                attempt_name = "attempt-" + secrets.token_hex(16)
-                os.mkdir(attempt_name, 0o700, dir_fd=claim_fd)
-                self._fd = os.open(attempt_name, _DIR_FLAGS, dir_fd=claim_fd)
                 os.fsync(claim_fd)
-                self.path = root / authorization_id / attempt_name
             finally:
                 os.close(claim_fd)
+            os.fsync(root_fd)
+            os.mkdir(authorization_id, 0o700, dir_fd=root_fd)
+            claim_fd = os.open(authorization_id, _DIR_FLAGS, dir_fd=root_fd)
+            self._claim_fd = claim_fd
+            os.fsync(root_fd)
+            attempt_name = "attempt-" + secrets.token_hex(16)
+            os.mkdir(attempt_name, 0o700, dir_fd=claim_fd)
+            self._fd = os.open(attempt_name, _DIR_FLAGS, dir_fd=claim_fd)
+            os.fsync(claim_fd)
+            self.path = root / authorization_id / attempt_name
+            self._check_allocated(0)
         except FileExistsError as exc:
             self.close()
             raise OperationBlocked("authorization identifier already used") from exc
         except BaseException:
             self.close()
             raise
-        finally:
-            os.close(root_fd)
+
+    def _capacity(self):
+        v = os.fstatvfs(self._root_fd)
+        if v.f_frsize <= 0 or v.f_bavail < 0 or v.f_favail < 0:
+            raise OperationBlocked("unknown evidence filesystem capacity")
+        if v.f_flag & getattr(os, "ST_RDONLY", 1):
+            raise OperationBlocked("evidence filesystem is read-only")
+        return v.f_bavail * v.f_frsize, v.f_favail, v.f_frsize
+
+    def _check_free(self, additional_bytes, additional_inodes):
+        available, free_inodes, _ = self._capacity()
+        if (available < MIN_AVAILABLE_BYTES + additional_bytes
+                or free_inodes < MIN_FREE_INODES + additional_inodes):
+            raise OperationBlocked("evidence space or inode floor not met")
+
+    def _allocated_bytes(self):
+        root_growth = max(0, os.fstat(self._root_fd).st_blocks - self._root_baseline_blocks)
+        blocks = root_growth + os.fstat(self._claim_fd).st_blocks + os.fstat(self._fd).st_blocks
+        claim = os.stat(".single-attempt-claim", dir_fd=self._root_fd,
+                        follow_symlinks=False)
+        if not stat.S_ISREG(claim.st_mode):
+            raise OperationBlocked("invalid one-off claim evidence")
+        blocks += claim.st_blocks
+        seen = set()
+        with os.scandir(self._fd) as entries:
+            for entry in entries:
+                info = entry.stat(follow_symlinks=False)
+                if not stat.S_ISREG(info.st_mode):
+                    raise OperationBlocked("unexpected evidence entry")
+                key = (info.st_dev, info.st_ino)
+                if key not in seen:
+                    seen.add(key)
+                    blocks += info.st_blocks
+        return blocks * 512
+
+    def _check_allocated(self, additional_bytes):
+        if self._allocated_bytes() + additional_bytes > MAX_OUTPUT_ALLOCATED_BYTES:
+            raise OperationBlocked("evidence allocation allowance exceeded")
 
     def _publish(self, name, record):
         if self._fd is None:
             raise OperationBlocked("evidence publisher unavailable")
         payload = _encode(record)
+        _, _, fragment = self._capacity()
+        projected = ((len(payload) + fragment - 1) // fragment) * fragment
+        projected += PUBLICATION_MARGIN_BYTES
+        self._check_allocated(projected)
+        self._check_free(projected, 1)
         temp_name = ".tmp-" + secrets.token_hex(16)
         _write_exclusive(self._fd, temp_name, payload)
+        self._check_allocated(PUBLICATION_MARGIN_BYTES)
+        self._check_free(PUBLICATION_MARGIN_BYTES, 0)
         # A hard-link publish is no-overwrite; retain the temporary evidence.
         os.link(temp_name, name, src_dir_fd=self._fd, dst_dir_fd=self._fd,
                 follow_symlinks=False)
         os.fsync(self._fd)
+        self._check_allocated(0)
+        self._check_free(0, 0)
 
     def begin(self, record):
         if self._started or self._terminal:
@@ -258,9 +340,11 @@ class AttemptPublisher:
         self._publish(name, record)
 
     def close(self):
-        if self._fd is not None:
-            fd, self._fd = self._fd, None
-            os.close(fd)
+        for attr in ("_fd", "_claim_fd", "_root_fd"):
+            fd = getattr(self, attr)
+            if fd is not None:
+                setattr(self, attr, None)
+                os.close(fd)
 
     def __enter__(self):
         return self
@@ -330,6 +414,7 @@ def run_from_file(authorization_path, *, scanner=scan_metadata):
             "implementation_commit": identity["implementation_commit"],
             "source_sha256": identity["source_sha256"],
             "limits": record["limits"],
+            "output_limits": record["output_limits"],
         }
         publisher.begin({**common, "state": "INCOMPLETE", "utc": _timestamp(),
                          "elapsed_seconds": 0.0})

@@ -38,15 +38,36 @@ complete standalone inventory. A successful attempt would supply a current
 metadata observation for inventory-ceiling review, not establish the
 verification, physical-I/O, acquisition, analytical, or storage budgets.
 
+For this one-off evidence output, propose a separate **1,048,576-byte
+per-attempt allocated-file-and-directory allowance**, a **1,073,741,824-byte
+minimum available-space floor**, and at least eight free inodes after the
+attempt's expected five new inodes. These are candidate cooperative output
+controls, not an approved aggregate retained-storage budget or filesystem
+quota. The launcher must require these exact values in the owner-approved
+authorization record, check `statvfs` before its one-off claim and before each
+record publication, and account for unique file inodes, retained `.tmp-*`
+names, claim/attempt directories, and root-directory growth using allocated
+blocks. An absent or uncertain measurement fails closed. Recheck after
+publication; if the check fails or its durability is uncertain, never
+automatically accept a visible COMPLETE record. Other writers on the same
+filesystem can consume space after a check; this one-off operation assumes
+no non-cooperating concurrent writer or retention-root contention. The
+preflight free-space snapshot is not a reservation or approval.
+
 ## 3. Proposed attempt and retention contract
 
 Proposed Pi3 retention root:
 `/home/kristo/lrs3-mc03-metadata-inventory-v1/`. Before an authorized run,
 the executor must verify the root is an approved non-symlink location outside
 canonical data, with sufficient available space under a separately reviewed
-output allowance. Create a new unpredictable attempt subdirectory with mode
+output allowance. It must be empty before the one-off attempt. Create and
+durably retain a fixed exclusive claim in the root before creating the
+authorization-ID directory; an existing claim or root entry blocks any
+further attempt. Create a new unpredictable attempt subdirectory with mode
 `0700`; refuse an existing target. Never overwrite a prior attempt or delete
-any retained artifact. The exact attempt path must be recorded before source
+any retained artifact. Retain the claim, all records, partials, and temporary
+files until a separate owner decision explicitly authorizes their disposal;
+there is no automatic retention expiry. The exact attempt path must be recorded before source
 enumeration.
 
 The launcher must validate an immutable authorization record against host,
@@ -69,7 +90,8 @@ the attempt requires independent inspection and cannot be used as COMPLETE.
 
 Each JSON record has a proposed maximum of 65,536 encoded bytes. The launcher
 must bound diagnostics, stdout/stderr, and any temporary artifact; output and
-retained-attempt space allowance still need separate review. No source file
+retained-attempt space allowance still need independent review and explicit
+owner approval. No source file
 names or data values are retained. Retain all start, terminal, and temporary
 evidence until a separately authorized retention or deletion decision.
 
