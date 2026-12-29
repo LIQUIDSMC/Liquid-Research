@@ -23,13 +23,13 @@ class MetadataInventoryTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
         for day in REQUIRED_PARTITIONS:
-            (self.root / day).mkdir()
-        self.first = self.root / REQUIRED_PARTITIONS[0]
+            (self.root / ("date=" + day)).mkdir()
+        self.first = self.root / ("date=" + REQUIRED_PARTITIONS[0])
         self.limits = InventoryLimits(2, 10, 10)
 
     def test_exact_counts_and_caps(self):
         (self.first / NAME).write_bytes(b"1234567890")
-        second = self.root / REQUIRED_PARTITIONS[1] / NAME
+        second = self.root / ("date=" + REQUIRED_PARTITIONS[1]) / NAME
         os.link(self.first / NAME, second)
         result = scan_metadata(self.root, InventoryLimits(2, 20, 10))
         self.assertEqual(len(result.partitions), 28)
@@ -40,14 +40,14 @@ class MetadataInventoryTests(unittest.TestCase):
 
     def test_path_and_byte_overage_fail_closed(self):
         (self.first / NAME).write_bytes(b"1234567890")
-        (self.root / REQUIRED_PARTITIONS[1] / NAME).write_bytes(b"1")
+        (self.root / ("date=" + REQUIRED_PARTITIONS[1]) / NAME).write_bytes(b"1")
         with self.assertRaisesRegex(InventoryIncomplete, "path limit"):
             scan_metadata(self.root, InventoryLimits(1, 20, 10))
         with self.assertRaisesRegex(InventoryIncomplete, "logical-byte limit"):
             scan_metadata(self.root, InventoryLimits(2, 10, 10))
 
     def test_symlink_and_unexpected_entry_fail_closed(self):
-        (self.first / NAME).symlink_to(self.root / REQUIRED_PARTITIONS[1])
+        (self.first / NAME).symlink_to(self.root / ("date=" + REQUIRED_PARTITIONS[1]))
         with self.assertRaisesRegex(InventoryIncomplete, "nonregular"):
             scan_metadata(self.root, self.limits)
         (self.first / NAME).unlink()
@@ -72,7 +72,7 @@ class MetadataInventoryTests(unittest.TestCase):
         self.assertNotIn(NAME, opened)
 
     def test_missing_partition_and_root_symlink_fail_closed(self):
-        (self.root / REQUIRED_PARTITIONS[-1]).rmdir()
+        (self.root / ("date=" + REQUIRED_PARTITIONS[-1])).rmdir()
         with self.assertRaisesRegex(InventoryIncomplete, "metadata access") as caught:
             scan_metadata(self.root, self.limits)
         self.assertEqual(caught.exception.reason, "metadata_access")

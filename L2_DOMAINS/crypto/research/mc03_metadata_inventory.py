@@ -140,7 +140,7 @@ def scan_metadata(root, limits, *, clock=time.monotonic):
                 tick()
                 with ExitStack() as partition_stack:
                     partition_fd = os.open(
-                        partition_date, directory_flags, dir_fd=root_fd
+                        "date=" + partition_date, directory_flags, dir_fd=root_fd
                     )
                     partition_stack.callback(os.close, partition_fd)
                     before = _signature(os.fstat(partition_fd))

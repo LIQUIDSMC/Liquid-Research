@@ -15,6 +15,8 @@ currently available is the audited metadata scanner primitive in
 - Direct receipt-date children only: 2026-07-21 through 2026-08-10 and
   2026-08-25 through 2026-08-31, inclusive (28 directories). No substituted,
   missing, extra, nested, or sealed-H2 partition may satisfy the scope.
+  On-disk names use `date=YYYY-MM-DD`, as in the storage writer and partition
+  counter. Authorization and evidence retain ISO dates.
 - `scandir` and non-following `stat` metadata only. No Parquet open, footer,
   column, payload, hash, analytical kernel, depth access, transfer, source
   write, or production-service action. Reject unexpected names, entry types,
