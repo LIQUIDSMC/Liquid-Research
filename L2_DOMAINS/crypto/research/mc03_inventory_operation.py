@@ -33,7 +33,7 @@ from mc03_metadata_inventory import (
 SCHEMA = "lrs3-mc03-metadata-inventory-v1"
 AUTH_SCHEMA = "lrs3-mc03-metadata-inventory-authorization-v1"
 SOURCE_ROOT = Path("/mnt/lrs001/data/market_data_platform/canonical/trades")
-RETENTION_ROOT = Path("/home/kristo/lrs3-mc03-metadata-inventory-v1")
+RETENTION_ROOT = Path("/home/kristo/lrs3-mc03-metadata-inventory-v2")
 HOST = "liquid-pi"
 MAX_AUTH_BYTES = 16_384
 MAX_RECORD_BYTES = 65_536

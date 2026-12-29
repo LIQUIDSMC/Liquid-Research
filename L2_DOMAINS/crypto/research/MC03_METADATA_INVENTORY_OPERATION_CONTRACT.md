@@ -70,6 +70,12 @@ files until a separate owner decision explicitly authorizes their disposal;
 there is no automatic retention expiry. The exact attempt path must be recorded before source
 enumeration.
 
+The v1 attempt was consumed and remains INCOMPLETE. Its evidence stays at
+the original root. The proposed replacement launcher targets the separate
+empty root `/home/kristo/lrs3-mc03-metadata-inventory-v2/` for one new attempt.
+Creation, exact code review, output preflight, and a new owner decision are
+required before any retry. The previous authorization cannot be reused.
+
 The launcher must validate an immutable authorization record against host,
 source root, all 28 dates, code revision and hash, stop limits, retention root,
 and one-attempt/time-window scope **before** opening a source directory.
