@@ -181,7 +181,7 @@ def test_real_failure_retains_reservation(
             SyntheticAttempt("b", 6, "complete"),
         ],
         requests=1,
-        deadline=2,
+        deadline=5,
     )
 
     assert not result.successful

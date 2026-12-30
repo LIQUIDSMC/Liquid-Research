@@ -157,7 +157,7 @@ def test_launch_failure_retains_reservation(
     assert state["total"] == 4
 
 
-def test_deadline_after_reservation(
+def test_insufficient_time_after_reservation(
     admission, monkeypatch
 ):
     client, calls, state = admission
@@ -185,15 +185,33 @@ def test_deadline_after_reservation(
     result = _run_with_evidence(SyntheticOperation(
         client,
         [attempt("a"), attempt("b")],
-        0.1,
+        3.6,
     ))
 
     assert not result.successful
-    assert result.reason == "deadline-after-reservation"
+    assert result.reason == "insufficient-time-after-reservation"
     assert result.granted == ("a",)
     assert result.launched == ()
     assert calls == [("a", 4)]
     assert state["total"] == 4
+
+
+def test_insufficient_time_blocks_reservation(admission, monkeypatch):
+    client, calls, state = admission
+
+    def forbidden_launch(*args, **kwargs):
+        pytest.fail("launch without full worker and cleanup time")
+
+    monkeypatch.setattr(subprocess, "Popen", forbidden_launch)
+    result = _run_with_evidence(SyntheticOperation(
+        client, [attempt("a")], 3.4,
+    ))
+
+    assert not result.successful
+    assert result.reason == "insufficient-time-before-reservation"
+    assert result.granted == result.launched == ()
+    assert calls == []
+    assert state["total"] == 0
 
 
 @pytest.mark.parametrize(
@@ -211,7 +229,7 @@ def test_worker_deadline(
     result = _run_with_evidence(SyntheticOperation(
         client,
         [attempt("a", mode=mode), attempt("b")],
-        2,
+        5,
     ))
 
     assert not result.successful
@@ -277,6 +295,17 @@ def test_invalid_deadlines(admission, deadline):
             client, [attempt("a")], deadline
         )
 
+    assert calls == []
+    assert state["total"] == 0
+
+
+@pytest.mark.parametrize(
+    "seconds", [0, -1, 31, True, float("nan"), float("inf")],
+)
+def test_invalid_worker_allowance(admission, seconds):
+    client, calls, state = admission
+    with pytest.raises(ValueError):
+        SyntheticOperation(client, [attempt("a")], 5, seconds)
     assert calls == []
     assert state["total"] == 0
 

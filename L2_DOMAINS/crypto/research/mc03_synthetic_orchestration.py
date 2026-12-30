@@ -55,6 +55,10 @@ _MODES = frozenset({
     "complete", "fail", "wait", "resist"
 })
 
+_TERM_WAIT_SECONDS = 0.5
+_KILL_WAIT_SECONDS = 2.0
+_CLEANUP_WAIT_SECONDS = _TERM_WAIT_SECONDS + _KILL_WAIT_SECONDS
+
 
 @dataclass(frozen=True)
 class SyntheticAttempt:
@@ -127,7 +131,7 @@ def _terminate(process):
         return None, escalated, True
 
     try:
-        return process.wait(timeout=0.5), escalated, False
+        return process.wait(timeout=_TERM_WAIT_SECONDS), escalated, False
     except subprocess.TimeoutExpired:
         escalated = True
     except OSError:
@@ -141,7 +145,7 @@ def _terminate(process):
         return None, escalated, True
 
     try:
-        return process.wait(timeout=2), escalated, False
+        return process.wait(timeout=_KILL_WAIT_SECONDS), escalated, False
     except (subprocess.TimeoutExpired, OSError):
         return None, escalated, True
 
@@ -149,7 +153,7 @@ def _terminate(process):
 class SyntheticOperation:
     """Single-use synthetic operation with a shared monotonic deadline."""
 
-    def __init__(self, client, attempts, deadline_seconds):
+    def __init__(self, client, attempts, deadline_seconds, worker_seconds=1.0):
         if type(client) is not SyntheticReservationClient:
             raise ValueError("invalid synthetic reservation client")
 
@@ -160,9 +164,17 @@ class SyntheticOperation:
         ):
             raise ValueError("invalid synthetic deadline")
 
+        if (
+            type(worker_seconds) not in (int, float)
+            or not math.isfinite(worker_seconds)
+            or not 0 < worker_seconds <= 30
+        ):
+            raise ValueError("invalid synthetic worker allowance")
+
         self._client = client
         self._attempts = _validate_attempts(attempts)
         self._seconds = deadline_seconds
+        self._worker_seconds = worker_seconds
         self._used = False
         self._use_lock = Lock()
 
@@ -188,6 +200,8 @@ class SyntheticOperation:
                 "scope": "synthetic-only",
                 "session_id": self._client.session_id,
                 "deadline_seconds": self._seconds,
+                "worker_seconds": self._worker_seconds,
+                "cleanup_wait_seconds": _CLEANUP_WAIT_SECONDS,
                 "attempts": manifest,
                 "historical_execution_authorized": False,
                 "automatic_retry": False,
@@ -226,6 +240,12 @@ class SyntheticOperation:
                 reason = "deadline-before-reservation"
                 break
 
+            if deadline - time.monotonic() < (
+                self._worker_seconds + _CLEANUP_WAIT_SECONDS
+            ):
+                reason = "insufficient-time-before-reservation"
+                break
+
             try:
                 self._client.reserve(
                     attempt.identity,
@@ -239,6 +259,13 @@ class SyntheticOperation:
 
             if time.monotonic() >= deadline:
                 reason = "deadline-after-reservation"
+                break
+
+            worker_started = time.monotonic()
+            if deadline - worker_started < (
+                self._worker_seconds + _CLEANUP_WAIT_SECONDS
+            ):
+                reason = "insufficient-time-after-reservation"
                 break
 
             try:
@@ -263,7 +290,9 @@ class SyntheticOperation:
             launched.append(attempt.identity)
 
             try:
-                remaining = deadline - time.monotonic()
+                remaining = min(
+                    deadline, worker_started + self._worker_seconds
+                ) - time.monotonic()
 
                 if remaining <= 0:
                     raise subprocess.TimeoutExpired(
