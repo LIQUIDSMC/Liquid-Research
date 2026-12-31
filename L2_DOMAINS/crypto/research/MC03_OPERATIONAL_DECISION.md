@@ -201,3 +201,11 @@ original error is preserved and the incomplete record remains. Failures
 before initial evidence publication cannot have a terminal record.
 Four Pi3 cases covered success, copy failure, allocation refusal and timeout.
 The log is `LRS3_MC03_SYNTHETIC_FAILURE_PI3_TEST.log`.
+
+Independent review passed the two corrections in commit `0558ef2`.
+The reviewed source SHA-256 is
+`6feedb971a2666316a8ee6b7edcd0fec6923fbacf0d3ce79f1e27bef21b97804`.
+The reviewed decision SHA-256 is
+`228ebe4d6bf991f380b3b044e17e6b5caf69c914654eefd8e7448ed8bd9f5f60`.
+The review covers the synthetic fixture and the planning record.
+The allocation candidate remains unapproved for operation.
