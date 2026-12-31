@@ -16,6 +16,18 @@ operational integration. Keep shared L1 code under the platform owner's
 control. Where integration requires an L1 change, send the specific interface
 and ownership question to that owner.
 
+For planning, propose a dedicated operator-owned directory at
+`/home/kristo/lrs3-mc03-acquisition-v1` on liquid-pi, with mode 0700.
+This is a proposed destination. It has not been created or approved for
+historical data. Confirm the filesystem, capacity, retention owner and
+concurrent writers before using it.
+
+Use an LRS3 coordinator to own admission and evidence. The existing L1
+transport receiver is explicitly a Mac local synthetic implementation and
+does not support SSH or deployment. Any shared transport changes belong
+with the platform owner. The LRS3 coordinator still needs integration with
+the chosen acquisition launcher before operational use.
+
 The coordinator's deadline is cooperative. Blocking publication can exceed
 it. Its output records have a logical size bound, and controller evidence
 and filesystem allocation require separate accounting.
@@ -38,6 +50,10 @@ limits in the table together. Use fabricated inputs for any further
 measurement at that boundary. Record measurements and remaining limitations
 together. Request independent review of material implementation changes and
 the consolidated numerical decision when ready.
+
+The owner can accept the proposed destination and LRS3 coordination boundary
+for planning, or nominate another destination and launcher. Historical
+acquisition requires a separate decision on the exact scope and limits.
 
 Historical verification, acquisition and analysis each require a separate
 owner decision identifying the exact scope, approved limits and retention
