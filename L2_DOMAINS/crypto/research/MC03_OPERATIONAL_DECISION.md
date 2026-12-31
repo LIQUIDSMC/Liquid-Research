@@ -6,15 +6,19 @@ no historical access or numerical operating approval.
 
 ## Recommended next step
 
-Continue with an isolated synthetic integration of the existing LRS3
-reservation controller and stage admission rules. Keep shared L1 code under
-the platform owner's control. Where integration requires an L1 change,
-send the specific interface and ownership question to that owner.
+The isolated synthetic coordinator is published in commit `d44a1c7`.
+It connects durable reservations, worker timing and result publication.
+Three Pi3 cases passed, covering success, worker failure and publication
+failure. The independent source review passed.
 
-Use the existing Pi3 timing and allocation evidence. The 45 timing tests
-and competing reservation test establish synthetic behavior. They leave
-historical launcher integration, destination allocation and full operation
-limits unresolved.
+The next decision is the destination and launcher ownership for any
+operational integration. Keep shared L1 code under the platform owner's
+control. Where integration requires an L1 change, send the specific interface
+and ownership question to that owner.
+
+The coordinator's deadline is cooperative. Blocking publication can exceed
+it. Its output records have a logical size bound, and controller evidence
+and filesystem allocation require separate accounting.
 
 ## Decisions needed before historical operation
 
@@ -29,11 +33,11 @@ limits unresolved.
 
 ## Scope of the next decision
 
-The proposed next step uses fabricated inputs in isolated storage to validate
-admission, publication, recovery and timing at the intended integration
-boundary. Record measurements and remaining limitations together. Request
-independent review of the resulting material implementation and the
-consolidated numerical decision when ready.
+Identify the intended destination and owning launcher, then resolve the
+limits in the table together. Use fabricated inputs for any further
+measurement at that boundary. Record measurements and remaining limitations
+together. Request independent review of material implementation changes and
+the consolidated numerical decision when ready.
 
 Historical verification, acquisition and analysis each require a separate
 owner decision identifying the exact scope, approved limits and retention
