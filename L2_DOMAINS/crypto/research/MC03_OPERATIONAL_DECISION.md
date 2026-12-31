@@ -175,3 +175,19 @@ location. No automatic progression, retries or refunds are proposed.
 The detailed candidate values and evidence references are in
 `MC03_NUMERICAL_BUDGET_PROPOSAL.md`. The owner must resolve the limits above
 before those candidates can become operating budgets.
+
+## Synthetic enforcement update
+
+The acquisition fixture now starts its cooperative deadline before creating
+the fixture and measures unique inode allocation including directories and
+controller records. It checks allocation during copying and before recording
+completion. A separate 32 MiB fixture cap covers this small synthetic run.
+The 2 GiB proposed acquisition cap and 1,800 second stop budget remain
+planning limits for the intended launcher.
+
+Three Pi3 cases passed for successful copy, retained partial failure and
+allocation refusal. The log is `LRS3_MC03_SYNTHETIC_LIMITS_PI3_TEST.log`.
+Block allocation checks and monotonic checks remain cooperative. Blocking
+I/O and filesystem allocation can exceed a check between observations.
+Historical launcher integration, complete operation timing and independent
+review of this update remain open.

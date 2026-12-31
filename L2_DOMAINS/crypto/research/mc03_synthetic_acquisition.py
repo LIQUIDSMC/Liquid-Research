@@ -13,6 +13,7 @@ from mc03_synthetic_reservation import _SyntheticAdmissionOwner
 
 _CHUNK = 64 * 1024
 _SIZE = 8 * 1024 * 1024
+_FIXTURE_ALLOCATION_LIMIT = 32 * 1024 * 1024
 
 
 def _sync_directory(path):
@@ -21,6 +22,26 @@ def _sync_directory(path):
         os.fsync(fd)
     finally:
         os.close(fd)
+
+
+def _allocated_bytes(root):
+    """Count unique inodes, including directories, within the private fixture."""
+    seen = set()
+    total = 0
+
+    def failed_walk(error):
+        raise error
+
+    for directory, dirs, files in os.walk(root, followlinks=False, onerror=failed_walk):
+        for path in [Path(directory), *(Path(directory) / n for n in dirs + files)]:
+            info = path.lstat()
+            if stat.S_ISLNK(info.st_mode):
+                raise OSError("unexpected synthetic symlink")
+            key = (info.st_dev, info.st_ino)
+            if key not in seen:
+                seen.add(key)
+                total += info.st_blocks * 512
+    return total
 
 
 def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
@@ -38,16 +59,31 @@ def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
     ):
         raise ValueError("invalid synthetic failure point")
 
+    deadline = time.monotonic() + 30
+
+    def check_time():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("synthetic acquisition deadline")
+
     root = Path(tempfile.mkdtemp(prefix="mc03-synthetic-copy-", dir=parent))
     _sync_directory(parent)
+
+    def check_allocation(extra=0):
+        check_time()
+        if _allocated_bytes(root) + extra > _FIXTURE_ALLOCATION_LIMIT:
+            raise OSError("synthetic allocation allowance exhausted")
+
     fixture = root / "fabricated.bin"
+    check_allocation(_SIZE)
     with fixture.open("xb") as stream:
         chunk = bytes(range(256)) * (_CHUNK // 256)
         for _ in range(_SIZE // _CHUNK):
+            check_time()
             stream.write(chunk)
         stream.flush()
         os.fsync(stream.fileno())
     _sync_directory(root)
+    check_allocation()
 
     session = "synthetic-acquisition"
     owner = _SyntheticAdmissionOwner.provision(
@@ -55,27 +91,23 @@ def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
         [{"session_id": session, "attempt_id": "copy",
           "allowance": _SIZE, "original_attempt_id": None}],
     )
-    deadline = time.monotonic() + 30
-
-    def check_time():
-        if time.monotonic() >= deadline:
-            raise TimeoutError("synthetic acquisition deadline")
-
     with SyntheticOperationState(root, "operation") as state:
         state.begin({
             "scope": "synthetic-only", "copy_allowance": _SIZE,
             "destination_read_allowance": _SIZE,
+            "fixture_allocation_limit": _FIXTURE_ALLOCATION_LIMIT,
             "deadline_seconds": 30, "historical_execution_authorized": False,
         })
-        check_time()
+        check_allocation(_SIZE)
         owner._reserve("copy", _SIZE)
-        check_time()
+        check_allocation(_SIZE)
         digest = hashlib.sha256()
         copied = 0
+        verified = 0
         temporary = root / "copy.tmp"
         with fixture.open("rb") as reader, temporary.open("xb") as writer:
             while copied < _SIZE:
-                check_time()
+                check_allocation()
                 data = reader.read(min(_CHUNK, _SIZE - copied))
                 if not data:
                     raise OSError("short synthetic source")
@@ -89,8 +121,8 @@ def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
             writer.flush()
             os.fsync(writer.fileno())
         _sync_directory(root)
+        check_allocation()
         verify = hashlib.sha256()
-        verified = 0
         with temporary.open("rb") as reader:
             while verified < _SIZE:
                 check_time()
@@ -104,12 +136,14 @@ def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
         check_time()
         os.link(temporary, root / "copy.bin", follow_symlinks=False)
         _sync_directory(root)
-        check_time()
+        check_allocation()
         result = {
             "scope": "synthetic-only", "root": str(root),
             "copied_bytes": copied, "verified_bytes": verified,
+            "fixture_allocated_bytes": _allocated_bytes(root),
             "sha256": digest.hexdigest(), "reserved_bytes": owner._snapshot()[0],
             "historical_execution_authorized": False,
         }
+        check_allocation(65536)
         state.finish(True, result)
     return result
