@@ -226,9 +226,18 @@ Parquet bytes and replaces the loader interface in an isolated process.
 Three local tests passed, including the actual loader on 6,000 fabricated
 rows and the read guard's refusal path.
 
-The adapter is limited to synthetic fixtures. Integration with an authorized
-file reader and launcher still requires implementation and review. The
-shared L1 source remains under platform ownership.
+The LRS3 file reader now charges each requested read before `pread` and
+checks the pinned file identity around the read. The synthetic adapter
+exercises it through the shared loader using a private generated fixture.
+Five local tests passed, including identity changes and budget exhaustion.
+The adapter requires an isolated process because it replaces the loader's
+Parquet interface during the call. The shared L1 source remains under
+platform ownership.
+
+The file identity check uses device, inode, size and timestamps. It does
+not establish content identity or an atomic snapshot. The synthetic
+adapter needs independent review and integration with the authorized
+launcher and input manifest before historical use.
 
 The corrected fixture records a failed terminal state for errors after
 initial evidence publication. If failure publication itself fails, the
