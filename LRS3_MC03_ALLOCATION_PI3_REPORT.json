@@ -1,0 +1,32 @@
+{
+  "allocation_before_report": {
+    "directory_allocated_bytes": 4096,
+    "path_allocated_bytes": 4259840,
+    "path_logical_bytes": 4259840,
+    "unique_file_allocated_bytes": 2162688,
+    "unique_file_inodes": 3,
+    "unique_file_logical_bytes": 2162688
+  },
+  "capacity_after": {
+    "available_bytes": 45861289984,
+    "available_inodes": 2922617
+  },
+  "capacity_before": {
+    "available_bytes": 45863452672,
+    "available_inodes": 2922620
+  },
+  "elapsed_seconds": 0.19070658925920725,
+  "limitations": [
+    "Concurrent fixture writers have separate names and no admission ledger.",
+    "Allocation excludes the report and filesystem-wide metadata.",
+    "Free-space snapshots include unrelated filesystem activity.",
+    "No hard quota, historical budget or production safety is established."
+  ],
+  "root": "/home/kristo/lrs3-mc03-allocation-review-LyPnWtFF/lrs3-mc03-allocation-20d86sq9",
+  "scope": "synthetic-only",
+  "worker_exit_codes": [
+    0,
+    0,
+    7
+  ]
+}
