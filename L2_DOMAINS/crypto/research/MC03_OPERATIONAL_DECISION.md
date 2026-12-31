@@ -56,6 +56,21 @@ Evidence is in `LRS3_MC03_TRANSFER_PI3_REPORT.json` and
 `LRS3_MC03_TRANSFER_PI3_PROBE.log`, produced by
 `mc03_synthetic_transfer_probe.py`.
 
+## Synthetic acquisition launcher
+
+The draft `mc03_synthetic_acquisition.py` generates its own 8 MiB input
+in private storage. It reserves the full copy allowance before writing,
+hashes during the copy, verifies the destination, and retains the temporary
+file. It records completion after publication. The Pi3 run passed two cases
+for successful copying and a controlled failure after 64 KiB. The failure
+retained the partial and an incomplete operation record.
+
+The execution log is `LRS3_MC03_SYNTHETIC_ACQUISITION_PI3_TEST.log`.
+The fixture uses a cooperative 30 second deadline. It does not enforce a
+filesystem quota or account for all controller and operation storage.
+Its source and destination are local synthetic files. The draft needs
+independent review before operational integration.
+
 The coordinator's deadline is cooperative. Blocking publication can exceed
 it. Its output records have a logical size bound, and controller evidence
 and filesystem allocation require separate accounting.

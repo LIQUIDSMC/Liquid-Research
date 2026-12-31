@@ -1,0 +1,115 @@
+"""Local synthetic acquisition fixture. Accepts no source path."""
+
+import hashlib
+import os
+from pathlib import Path
+import stat
+import tempfile
+import time
+
+from mc03_synthetic_operation_state import SyntheticOperationState
+from mc03_synthetic_reservation import _SyntheticAdmissionOwner
+
+
+_CHUNK = 64 * 1024
+_SIZE = 8 * 1024 * 1024
+
+
+def _sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
+    """Create a new fixture and retain all outputs and reservations."""
+    parent = Path(parent)
+    if not parent.is_absolute() or parent.resolve(strict=True) != parent:
+        raise ValueError("canonical private parent required")
+    info = parent.stat()
+    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        raise ValueError("operator owned mode 0700 parent required")
+    if fail_after_bytes is not None and (
+        type(fail_after_bytes) is not int
+        or not 0 < fail_after_bytes <= _SIZE
+        or fail_after_bytes % _CHUNK
+    ):
+        raise ValueError("invalid synthetic failure point")
+
+    root = Path(tempfile.mkdtemp(prefix="mc03-synthetic-copy-", dir=parent))
+    _sync_directory(parent)
+    fixture = root / "fabricated.bin"
+    with fixture.open("xb") as stream:
+        chunk = bytes(range(256)) * (_CHUNK // 256)
+        for _ in range(_SIZE // _CHUNK):
+            stream.write(chunk)
+        stream.flush()
+        os.fsync(stream.fileno())
+    _sync_directory(root)
+
+    session = "synthetic-acquisition"
+    owner = _SyntheticAdmissionOwner.provision(
+        root, "reservations", _SIZE, session,
+        [{"session_id": session, "attempt_id": "copy",
+          "allowance": _SIZE, "original_attempt_id": None}],
+    )
+    deadline = time.monotonic() + 30
+
+    def check_time():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("synthetic acquisition deadline")
+
+    with SyntheticOperationState(root, "operation") as state:
+        state.begin({
+            "scope": "synthetic-only", "copy_allowance": _SIZE,
+            "destination_read_allowance": _SIZE,
+            "deadline_seconds": 30, "historical_execution_authorized": False,
+        })
+        check_time()
+        owner._reserve("copy", _SIZE)
+        check_time()
+        digest = hashlib.sha256()
+        copied = 0
+        temporary = root / "copy.tmp"
+        with fixture.open("rb") as reader, temporary.open("xb") as writer:
+            while copied < _SIZE:
+                check_time()
+                data = reader.read(min(_CHUNK, _SIZE - copied))
+                if not data:
+                    raise OSError("short synthetic source")
+                digest.update(data)
+                writer.write(data)
+                copied += len(data)
+                if fail_after_bytes is not None and copied >= fail_after_bytes:
+                    writer.flush()
+                    os.fsync(writer.fileno())
+                    raise OSError("injected synthetic copy failure")
+            writer.flush()
+            os.fsync(writer.fileno())
+        _sync_directory(root)
+        verify = hashlib.sha256()
+        verified = 0
+        with temporary.open("rb") as reader:
+            while verified < _SIZE:
+                check_time()
+                data = reader.read(min(_CHUNK, _SIZE - verified))
+                if not data:
+                    raise OSError("short synthetic destination")
+                verify.update(data)
+                verified += len(data)
+        if digest.digest() != verify.digest():
+            raise OSError("synthetic digest mismatch")
+        check_time()
+        os.link(temporary, root / "copy.bin", follow_symlinks=False)
+        _sync_directory(root)
+        check_time()
+        result = {
+            "scope": "synthetic-only", "root": str(root),
+            "copied_bytes": copied, "verified_bytes": verified,
+            "sha256": digest.hexdigest(), "reserved_bytes": owner._snapshot()[0],
+            "historical_execution_authorized": False,
+        }
+        state.finish(True, result)
+    return result
