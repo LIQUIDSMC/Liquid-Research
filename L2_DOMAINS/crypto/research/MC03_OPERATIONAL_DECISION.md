@@ -214,11 +214,21 @@ before returning bytes and shares the budget across passes. Two local
 PyArrow 25.0.0 tests passed. A small 11,567 byte fixture requested 34,179
 bytes across two passes. The stream accepts in memory bytes only.
 
-For planning, 512 MiB per analytical worker and 24 GiB across 48 workers
-would provide a stop budget of 25,769,803,776 requested bytes. These
-figures require an owner decision and validation against the intended
-loader. The fixture measurement cannot establish that the budget will
-suffice. The shared loader has no integrated requested byte guard yet.
+The owner approved 512 MiB per analytical worker and 24 GiB across 48
+workers for development. This is a stop budget of 25,769,803,776 requested
+bytes. The full file equivalent measurement cannot establish that the
+budget will suffice for historical input.
+
+The LRS3 synthetic adapter reserves the full worker allowance against the
+24 GiB ledger before exposing the shared loader's two passes. It charges
+each PyArrow request against the worker budget. The adapter uses generated
+Parquet bytes and replaces the loader interface in an isolated process.
+Three local tests passed, including the actual loader on 6,000 fabricated
+rows and the read guard's refusal path.
+
+The adapter is limited to synthetic fixtures. Integration with an authorized
+file reader and launcher still requires implementation and review. The
+shared L1 source remains under platform ownership.
 
 The corrected fixture records a failed terminal state for errors after
 initial evidence publication. If failure publication itself fails, the
