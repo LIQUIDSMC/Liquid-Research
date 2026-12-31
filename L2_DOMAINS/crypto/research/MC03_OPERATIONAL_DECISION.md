@@ -68,8 +68,19 @@ retained the partial and an incomplete operation record.
 The execution log is `LRS3_MC03_SYNTHETIC_ACQUISITION_PI3_TEST.log`.
 The fixture uses a cooperative 30 second deadline. It does not enforce a
 filesystem quota or account for all controller and operation storage.
-Its source and destination are local synthetic files. The draft needs
-independent review before operational integration.
+Its source and destination are local synthetic files. Independent review
+passed for the synthetic fixture in commit `2e106b5`.
+
+The 30 second deadline starts after fixture provisioning and can be exceeded
+by blocking I/O. The copy reservation covers 8 MiB of logical payload.
+Fixture data, allocation rounding, controller records and directory
+growth require separate accounting. On an injected failure the operation
+retains `incomplete.json`, the partial file and its reservation.
+
+The remaining decision is the operating budget for the intended destination
+and launcher. It must cover total retained allocation, verification reads,
+transfer time and physical I/O uncertainty. The synthetic PASS provides
+evidence for the fixture behavior only.
 
 The coordinator's deadline is cooperative. Blocking publication can exceed
 it. Its output records have a logical size bound, and controller evidence
