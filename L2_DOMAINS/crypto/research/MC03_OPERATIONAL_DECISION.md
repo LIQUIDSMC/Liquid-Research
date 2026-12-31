@@ -28,6 +28,34 @@ does not support SSH or deployment. Any shared transport changes belong
 with the platform owner. The LRS3 coordinator still needs integration with
 the chosen acquisition launcher before operational use.
 
+The Pi3 planning check found operator UID 1000, a mode 0700 parent,
+45,848,252,416 available bytes and 2,922,027 available inodes. The proposed
+destination was absent. These are point in time observations.
+
+## Synthetic transfer measurement
+
+On Pi3, an 8 MiB local synthetic copy with streaming SHA-256 and directory
+synchronization took 0.730904 seconds. Destination verification took
+0.119277 seconds. A retained 1 MiB partial brought the unique file
+allocation to 17,825,792 bytes including the synthetic source. Directory
+allocation was 4,096 bytes before report publication.
+
+The probe used private storage under the proposed parent. It did not create
+the proposed acquisition directory. Cache state and the local source limit
+the interpretation of these timings. Network transfer and historical source
+performance remain unmeasured.
+
+The proposed acquisition would hash each source path during its copy and
+verify the destination in a separate pass. At the candidate ceiling this
+means up to 1,100,000,000 logical source bytes and the same number of
+destination verification bytes. Count and other verification reads need
+separate allowances. The transfer deadline and aggregate allocation cap
+remain open.
+
+Evidence is in `LRS3_MC03_TRANSFER_PI3_REPORT.json` and
+`LRS3_MC03_TRANSFER_PI3_PROBE.log`, produced by
+`mc03_synthetic_transfer_probe.py`.
+
 The coordinator's deadline is cooperative. Blocking publication can exceed
 it. Its output records have a logical size bound, and controller evidence
 and filesystem allocation require separate accounting.

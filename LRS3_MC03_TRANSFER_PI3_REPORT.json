@@ -1,0 +1,13 @@
+{
+  "copy_seconds": 0.7309044795110822,
+  "destination_verify_seconds": 0.11927699204534292,
+  "directory_allocated_bytes": 4096,
+  "partial_bytes": 1048576,
+  "payload_bytes": 8388608,
+  "root": "/home/kristo/lrs3-mc03-transfer-review-n608pkIY/lrs3-mc03-transfer-furjmdmp",
+  "scope": "synthetic-local-only",
+  "sha256": "7d212b9c884f5c77896de960ae17cc341cda43b14d6a971f34ca29ebd4badf7f",
+  "unique_file_allocated_bytes": 17825792,
+  "unique_file_inodes": 3,
+  "unique_file_logical_bytes": 17825792
+}
