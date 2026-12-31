@@ -1,8 +1,26 @@
 # MC03 operational decision
 
-Status: draft for the owner. MC03 remains OPEN. H2 remains SEALED.
-This document requests a decision on the next development step. It grants
-no historical access or numerical operating approval.
+Status: owner approved the proposed limits and integration direction for
+continued development. MC03 remains OPEN. H2 remains SEALED.
+
+## Owner decision
+
+The owner approved the operating limits, physical I/O policy and launcher
+integration in this conversation. The approval applies to the proposed
+limits below where numbers are specified. The remaining unquantified
+limits still need evidence and a decision.
+
+For development, interpret the physical I/O policy as bounded requested
+reads with residual uncertainty in device I/O. Device read amplification,
+cache effects and other writers remain outside that bound. Record this
+interpretation for confirmation in any exact historical authorization.
+The owner authorized LRS3 integration work. Shared L1 changes remain with
+the platform owner.
+
+Historical verification, acquisition and analysis require separate decisions
+with exact scopes and enforced limits. The current approval does not specify
+those execution records. MC03 closure depends on integration and evidence
+for the remaining limits.
 
 ## Recommended next step
 
@@ -90,8 +108,9 @@ and filesystem allocation require separate accounting.
 
 ## Proposed planning limits
 
-These are proposed stop limits for design and owner discussion. They have
-no operating approval. A limit can stop a valid run before it finishes.
+These were proposed stop limits and are now approved for development.
+They require enforcement and exact execution scope before historical use.
+A limit can stop a valid run before it finishes.
 
 | Scope | Proposed limit | Basis |
 |---|---:|---|
