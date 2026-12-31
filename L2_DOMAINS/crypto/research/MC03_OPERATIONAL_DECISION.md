@@ -7,8 +7,9 @@ continued development. MC03 remains OPEN. H2 remains SEALED.
 
 The owner approved the operating limits, physical I/O policy and launcher
 integration in this conversation. The approval applies to the proposed
-limits below where numbers are specified. The remaining unquantified
-limits still need evidence and a decision.
+limits below for development, except the 2 GiB allocation candidate.
+The aggregate allocation ceiling and remaining unquantified limits still
+need enforcement evidence and a decision.
 
 For development, interpret the physical I/O policy as bounded requested
 reads with residual uncertainty in device I/O. Device read amplification,
@@ -108,7 +109,8 @@ and filesystem allocation require separate accounting.
 
 ## Proposed planning limits
 
-These were proposed stop limits and are now approved for development.
+The owner approved the specified read and worker limits for development.
+The 2 GiB allocation figure remains an unapproved planning candidate.
 They require enforcement and exact execution scope before historical use.
 A limit can stop a valid run before it finishes.
 
@@ -117,7 +119,7 @@ A limit can stop a valid run before it finishes.
 | Acquisition source read | 1,100,000,000 bytes | One path based pass at the candidate inventory ceiling, hashing during copy |
 | Destination verification read | 1,100,000,000 bytes | One pass over the copied payload |
 | Acquisition logical payload | 1,100,000,000 bytes | One copy, without hard link deduplication |
-| New acquisition allocation | 2 GiB | Planning cap with 1,047,483,648 bytes above one full payload for overhead and retained partials |
+| New acquisition allocation | 2 GiB candidate only | Arithmetic headroom of 1,047,483,648 bytes above one full payload; no enforcement boundary established |
 | Acquisition elapsed | 1,800 seconds | Proposed stop budget for planning, subject to measurement on the intended launcher |
 | Count requested reads | 2,348,810,240 bytes | 28 full reservations of 80 MiB |
 | Count worker time | 8,400 seconds | 28 workers at 300 seconds |
@@ -182,8 +184,9 @@ The acquisition fixture now starts its cooperative deadline before creating
 the fixture and measures unique inode allocation including directories and
 controller records. It checks allocation during copying and before recording
 completion. A separate 32 MiB fixture cap covers this small synthetic run.
-The 2 GiB proposed acquisition cap and 1,800 second stop budget remain
-planning limits for the intended launcher.
+The 2 GiB acquisition figure remains an unapproved planning candidate.
+The 32 MiB fixture check does not enforce it. The 1,800 second stop budget
+requires integration with the intended launcher.
 
 Three Pi3 cases passed for successful copy, retained partial failure and
 allocation refusal. The log is `LRS3_MC03_SYNTHETIC_LIMITS_PI3_TEST.log`.
@@ -191,3 +194,10 @@ Block allocation checks and monotonic checks remain cooperative. Blocking
 I/O and filesystem allocation can exceed a check between observations.
 Historical launcher integration, complete operation timing and independent
 review of this update remain open.
+
+The corrected fixture records a failed terminal state for errors after
+initial evidence publication. If failure publication itself fails, the
+original error is preserved and the incomplete record remains. Failures
+before initial evidence publication cannot have a terminal record.
+Four Pi3 cases covered success, copy failure, allocation refusal and timeout.
+The log is `LRS3_MC03_SYNTHETIC_FAILURE_PI3_TEST.log`.

@@ -98,52 +98,69 @@ def run_synthetic_acquisition(parent, *, fail_after_bytes=None):
             "fixture_allocation_limit": _FIXTURE_ALLOCATION_LIMIT,
             "deadline_seconds": 30, "historical_execution_authorized": False,
         })
-        check_allocation(_SIZE)
-        owner._reserve("copy", _SIZE)
-        check_allocation(_SIZE)
-        digest = hashlib.sha256()
-        copied = 0
-        verified = 0
-        temporary = root / "copy.tmp"
-        with fixture.open("rb") as reader, temporary.open("xb") as writer:
-            while copied < _SIZE:
-                check_allocation()
-                data = reader.read(min(_CHUNK, _SIZE - copied))
-                if not data:
-                    raise OSError("short synthetic source")
-                digest.update(data)
-                writer.write(data)
-                copied += len(data)
-                if fail_after_bytes is not None and copied >= fail_after_bytes:
-                    writer.flush()
-                    os.fsync(writer.fileno())
-                    raise OSError("injected synthetic copy failure")
-            writer.flush()
-            os.fsync(writer.fileno())
-        _sync_directory(root)
-        check_allocation()
-        verify = hashlib.sha256()
-        with temporary.open("rb") as reader:
-            while verified < _SIZE:
-                check_time()
-                data = reader.read(min(_CHUNK, _SIZE - verified))
-                if not data:
-                    raise OSError("short synthetic destination")
-                verify.update(data)
-                verified += len(data)
-        if digest.digest() != verify.digest():
-            raise OSError("synthetic digest mismatch")
-        check_time()
-        os.link(temporary, root / "copy.bin", follow_symlinks=False)
-        _sync_directory(root)
-        check_allocation()
-        result = {
-            "scope": "synthetic-only", "root": str(root),
-            "copied_bytes": copied, "verified_bytes": verified,
-            "fixture_allocated_bytes": _allocated_bytes(root),
-            "sha256": digest.hexdigest(), "reserved_bytes": owner._snapshot()[0],
-            "historical_execution_authorized": False,
-        }
-        check_allocation(65536)
+        try:
+            check_allocation(_SIZE)
+            owner._reserve("copy", _SIZE)
+            check_allocation(_SIZE)
+            digest = hashlib.sha256()
+            copied = 0
+            verified = 0
+            temporary = root / "copy.tmp"
+            with fixture.open("rb") as reader, temporary.open("xb") as writer:
+                while copied < _SIZE:
+                    check_allocation()
+                    data = reader.read(min(_CHUNK, _SIZE - copied))
+                    if not data:
+                        raise OSError("short synthetic source")
+                    digest.update(data)
+                    writer.write(data)
+                    copied += len(data)
+                    if fail_after_bytes is not None and copied >= fail_after_bytes:
+                        writer.flush()
+                        os.fsync(writer.fileno())
+                        raise OSError("injected synthetic copy failure")
+                writer.flush()
+                os.fsync(writer.fileno())
+            _sync_directory(root)
+            check_allocation()
+            verify = hashlib.sha256()
+            with temporary.open("rb") as reader:
+                while verified < _SIZE:
+                    check_time()
+                    data = reader.read(min(_CHUNK, _SIZE - verified))
+                    if not data:
+                        raise OSError("short synthetic destination")
+                    verify.update(data)
+                    verified += len(data)
+            if digest.digest() != verify.digest():
+                raise OSError("synthetic digest mismatch")
+            check_time()
+            os.link(temporary, root / "copy.bin", follow_symlinks=False)
+            _sync_directory(root)
+            check_allocation()
+            result = {
+                "scope": "synthetic-only", "root": str(root),
+                "copied_bytes": copied, "verified_bytes": verified,
+                "fixture_allocated_bytes": _allocated_bytes(root),
+                "sha256": digest.hexdigest(), "reserved_bytes": owner._snapshot()[0],
+                "historical_execution_authorized": False,
+            }
+            check_allocation(65536)
+        except BaseException as error:
+            category = (
+                "timeout" if isinstance(error, TimeoutError)
+                else "io" if isinstance(error, OSError)
+                else "interrupted" if not isinstance(error, Exception)
+                else "unexpected"
+            )
+            try:
+                state.finish(False, {
+                    "scope": "synthetic-only",
+                    "failure_category": category,
+                    "historical_execution_authorized": False,
+                })
+            except BaseException:
+                error.add_note("Failure evidence publication was uncertain")
+            raise
         state.finish(True, result)
     return result
