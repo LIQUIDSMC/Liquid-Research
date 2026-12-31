@@ -195,6 +195,31 @@ I/O and filesystem allocation can exceed a check between observations.
 Historical launcher integration, complete operation timing and independent
 review of this update remain open.
 
+## Analysis read accounting
+
+The shared loader resolves the previous, target and next receipt dates for
+each instrument day. Its first pass reads instrument and time columns.
+Its second pass reads the required columns. Both visit every file in
+those partitions. The 24 research dates and two instruments give 48 workers.
+
+Using the pinned V3 metadata, sum the path based bytes for those three
+partitions for each date, multiply by two instruments and two passes.
+This gives 10,458,201,080 full file equivalent bytes and 2,390,528 file
+visits. The largest worker's two passes total 260,424,674 full file
+equivalent bytes. The metadata is not a current content identity.
+
+These figures do not measure requested reads. Parquet can request footer
+and column ranges repeatedly. The new synthetic stream charges each read
+before returning bytes and shares the budget across passes. Two local
+PyArrow 25.0.0 tests passed. A small 11,567 byte fixture requested 34,179
+bytes across two passes. The stream accepts in memory bytes only.
+
+For planning, 512 MiB per analytical worker and 24 GiB across 48 workers
+would provide a stop budget of 25,769,803,776 requested bytes. These
+figures require an owner decision and validation against the intended
+loader. The fixture measurement cannot establish that the budget will
+suffice. The shared loader has no integrated requested byte guard yet.
+
 The corrected fixture records a failed terminal state for errors after
 initial evidence publication. If failure publication itself fails, the
 original error is preserved and the incomplete record remains. Failures
