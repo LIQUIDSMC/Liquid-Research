@@ -88,6 +88,46 @@ and filesystem allocation require separate accounting.
 
 ## Decisions needed before historical operation
 
+## Proposed planning limits
+
+These are proposed stop limits for design and owner discussion. They have
+no operating approval. A limit can stop a valid run before it finishes.
+
+| Scope | Proposed limit | Basis |
+|---|---:|---|
+| Acquisition source read | 1,100,000,000 bytes | One path based pass at the candidate inventory ceiling, hashing during copy |
+| Destination verification read | 1,100,000,000 bytes | One pass over the copied payload |
+| Acquisition logical payload | 1,100,000,000 bytes | One copy, without hard link deduplication |
+| New acquisition allocation | 2 GiB | Planning cap with 1,047,483,648 bytes above one full payload for overhead and retained partials |
+| Acquisition elapsed | 1,800 seconds | Proposed stop budget for planning, subject to measurement on the intended launcher |
+| Count requested reads | 2,348,810,240 bytes | 28 full reservations of 80 MiB |
+| Count worker time | 8,400 seconds | 28 workers at 300 seconds |
+| Analytical worker time | 14,400 seconds | 48 workers at 300 seconds |
+
+The allocation margin is arithmetic headroom. It has no demonstrated
+filesystem guarantee. Include all newly retained files, directories,
+controller records and failures in admission. Account for prior retained
+artifacts separately before admitting a new run. Block if the total cannot
+be established. The 1 GiB free space floor is cooperative.
+
+The 1,800 second acquisition limit is a planning choice. The 8 MiB local
+probe cannot establish historical transfer speed. Worker sums exclude
+orchestration and cleanup. Stage and operation deadlines remain open until
+the intended launcher and destination have been measured.
+
+The proposed read policy fuses source hashing with copying. Any additional
+source hash, footer or column read needs a separate reservation. The count
+allowance covers count reads only. Analysis input reads and any extra
+verification passes remain to be quantified. No automatic retries are
+included.
+
+The owner must decide whether to accept residual physical I/O uncertainty
+under requested byte limits or require enforceable device controls. The
+proposed allocation cap also requires an enforceable boundary or explicit
+acceptance of the risk from concurrent writers.
+
+### Remaining decisions
+
 | Area | Evidence and decision needed |
 |---|---|
 | Verification | Define the purpose and number of footer, column, hash and destination reads. Set a cumulative requested byte limit for each stage. The count scenario reserves 2,348,810,240 bytes for 28 attempts. |
